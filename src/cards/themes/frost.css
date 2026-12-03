@@ -1,0 +1,77 @@
+.frost {
+  --mist: #d9ecfa;
+  --mist-edge: rgb(217 232 249 / 52%);
+  --frame: #fff;
+  --frame-edge: #c7dced;
+  --frame-shadow: rgb(69 116 154 / 25%);
+  --tag: #e2f0fb;
+  --tag-ink: #28547b;
+  --wordmark: #485465;
+  --star-high: #fff;
+  --star-mid: #deedfb;
+  --star-low: #a8c5e4;
+  --ring: #698fbb;
+  --crystal-edge: #b6cde1;
+  --crystal-shade: #a5c4e4;
+  --crystal-shine: #fff;
+  background-image: radial-gradient(ellipse 67% 55% at 56% 0%, var(--mist), transparent),
+    radial-gradient(ellipse at 50% 68%, var(--mist-edge), transparent 68%);
+}
+.frost-brand {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  margin-bottom: clamp(38px, 6.5svh, 60px);
+  color: var(--wordmark);
+  font-size: clamp(28px, 7.3vw, 34px);
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: .045em;
+}
+.mark-frost { width: clamp(158px, 44vw, 200px); height: auto; }
+.frost-frame {
+  border: 1px solid var(--frame-edge);
+  background: var(--frame);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%), 0 15px 32px -17px var(--frame-shadow);
+}
+.frost-frame .salutation {
+  display: table;
+  max-width: 100%;
+  padding: 4px 11px;
+  margin-bottom: 13px;
+  border-radius: 10px;
+  color: var(--tag-ink);
+  background: var(--tag);
+  font-size: 15px;
+  font-weight: 550;
+}
+.frost-frame .invite-note { margin-top: 12px; font-size: clamp(16px, 4.33vw, 19px); line-height: 1.6; }
+.frost-frame h1 { font-size: clamp(23px, 7.1vw, 33px); }
+.frost-frame .invite-meta { margin-top: 18px; }
+.frost-frame .invite-action { margin-top: 22px; }
+.frost .invite-install { margin-top: clamp(32px, 10svh, 88px); }
+@media (prefers-color-scheme: dark) {
+  .frost {
+    --canvas: #090e1a;
+    --mist: #203955;
+    --mist-edge: rgb(39 64 101 / 34%);
+    --frame: #121b2f;
+    --frame-edge: rgb(144 185 229 / 35%);
+    --frame-shadow: rgb(0 0 0 / 42%);
+    --tag: #243951;
+    --tag-ink: #c6dfff;
+    --wordmark: #d3e1f2;
+    --star-high: #f2faff;
+    --star-mid: #a8cbe9;
+    --star-low: #6688b1;
+    --ring: #a5caec;
+    --crystal-edge: #d0e7ff;
+    --crystal-shade: #729abd;
+    --crystal-shine: #e2f3ff;
+  }
+}
+@media (max-height: 640px) {
+  .mark-frost { width: 112px; }
+  .frost-brand { gap: 3px; font-size: 24px; margin-bottom: 22px; }
+  .frost .invite-install { margin-top: 20px; }
+}

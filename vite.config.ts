@@ -10,6 +10,8 @@ const root = fileURLToPath(new URL(".", import.meta.url));
 const file = (path: string) => readFileSync(resolve(root, path), "utf8");
 const inviteEntry = "nfc/invite/index.html";
 const invitePaths = new Set(["/nfc/invite", "/nfc/invite/", "/" + inviteEntry]);
+const cardEntry = "invite/index.html";
+const cardPaths = new Set(["/invite", "/invite/", "/" + cardEntry]);
 
 function appGalleryUrl(raw?: string) {
   if (!raw?.trim()) return "";
@@ -21,7 +23,18 @@ function appGalleryUrl(raw?: string) {
   return url.href;
 }
 
-function pages(store: StoreProps): Plugin {
+function invitationApiOrigin(raw = "https://api.sitkin.top") {
+  const error = "VITE_API_ORIGIN 必须是 CSP 支持的 HTTPS origin，例如 https://api.sitkin.top";
+  const httpsOrigin = /^https:\/\/[^:/?#\\@\s\u0000-\u001f\u007f]+(?::[0-9]+)?\/?$/i;
+  if (raw !== raw.trim() || !httpsOrigin.test(raw) || !URL.canParse(raw)) throw new Error(error);
+
+  const url = new URL(raw);
+  // Restrict the normalized host to the syntax Chromium accepts in an exact CSP source.
+  if (!/^[a-z0-9-]+(?:\.[a-z0-9-]+)*\.?$/.test(url.hostname)) throw new Error(error);
+  return url.origin;
+}
+
+function pages(store: StoreProps, apiOrigin: string): Plugin {
   function renderInvite(template: string) {
     const mark = readFileSync(resolve(root, "src/invite-mark.webp")).toString("base64");
     const css = file("src/theme.css") + "\n" + file("src/invite.css");
@@ -32,9 +45,9 @@ function pages(store: StoreProps): Plugin {
   }
 
   // Serve the exact document before Vite can normalize a slash or inject its dev client.
-  function serveInvite(html: () => string): Connect.NextHandleFunction {
-    return (req, res, next) => {
-      if (!invitePaths.has(req.url?.split("?", 1)[0] ?? "")) return next();
+  function serveInvite(paths: Set<string>, html: () => string | Promise<string>): Connect.NextHandleFunction {
+    return async (req, res, next) => {
+      if (!paths.has(req.url?.split("?", 1)[0] ?? "")) return next();
       res.setHeader("Referrer-Policy", "no-referrer");
       res.setHeader("Cache-Control", "no-store");
       res.setHeader("X-Robots-Tag", "noindex, nofollow");
@@ -44,7 +57,11 @@ function pages(store: StoreProps): Plugin {
         return res.end();
       }
       res.setHeader("Content-Type", "text/html; charset=utf-8");
-      res.end(req.method === "HEAD" ? undefined : html());
+      try {
+        res.end(req.method === "HEAD" ? undefined : await html());
+      } catch (error) {
+        next(error);
+      }
     };
   }
 
@@ -54,27 +71,45 @@ function pages(store: StoreProps): Plugin {
       order: "pre",
       handler(template, context) {
         if (context.filename === resolve(root, inviteEntry)) return renderInvite(template);
-        return template.replace("<!--starward-home-->", () => renderToStaticMarkup(createElement(Home, store)));
+        if (context.filename === resolve(root, cardEntry)) {
+          const connections = context.server ? "'self' " + apiOrigin : apiOrigin;
+          const card = template.replace("connect-src 'none'", "connect-src " + connections);
+          // Vite injects CSS and connects to its HMR socket only in development.
+          return context.server ? card.replace("style-src 'self'", "style-src 'self' 'unsafe-inline'") : card;
+        }
+        if (context.filename === resolve(root, "index.html")) {
+          return template.replace("<!--starward-home-->", () => renderToStaticMarkup(createElement(Home, store)));
+        }
+        return template;
       },
     },
     configureServer(server) {
-      server.middlewares.use(serveInvite(() => renderInvite(file(inviteEntry))));
+      server.middlewares.use(serveInvite(invitePaths, () => renderInvite(file(inviteEntry))));
+      server.middlewares.use(serveInvite(cardPaths, () => server.transformIndexHtml("/" + cardEntry, file(cardEntry))));
     },
     configurePreviewServer(server) {
-      server.middlewares.use(serveInvite(() => file(resolve(server.config.build.outDir, inviteEntry))));
+      server.middlewares.use(serveInvite(invitePaths, () => file(resolve(server.config.build.outDir, inviteEntry))));
+      server.middlewares.use(serveInvite(cardPaths, () => file(resolve(server.config.build.outDir, cardEntry))));
     },
   };
 }
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, root, "VITE_");
+  const apiOrigin = invitationApiOrigin(env.VITE_API_ORIGIN);
   const publicStore = appGalleryUrl(env.VITE_APPGALLERY_URL);
   const storeUrl = publicStore || appGalleryUrl(env.VITE_INVITE_TEST_URL);
   return {
     appType: "mpa",
-    plugins: [pages({ storeUrl, isTestInvite: !publicStore && Boolean(storeUrl) })],
+    define: {
+      __INVITE_APPGALLERY_URL__: JSON.stringify(publicStore),
+      __INVITE_API_ORIGIN__: JSON.stringify(apiOrigin),
+    },
+    plugins: [pages({ storeUrl, isTestInvite: !publicStore && Boolean(storeUrl) }, apiOrigin)],
     build: {
-      rolldownOptions: { input: { home: resolve(root, "index.html"), invite: resolve(root, inviteEntry) } },
+      rolldownOptions: {
+        input: { home: resolve(root, "index.html"), invite: resolve(root, inviteEntry), customInvite: resolve(root, cardEntry) },
+      },
     },
   };
 });

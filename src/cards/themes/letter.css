@@ -1,0 +1,83 @@
+.letter {
+  --paper: #f6f4ef;
+  --paper-edge: #fffcf5;
+  --paper-rule: rgb(145 120 76 / 38%);
+  --paper-light: rgb(255 255 255 / 40%);
+  --paper-shadow: rgb(74 63 45 / 25%);
+  --star-high: #c8a05b;
+  --star-mid: #b5832a;
+  --star-low: #936b29;
+  --ring: #96702f;
+  background-image: radial-gradient(ellipse at 50% 49%, rgb(234 230 221 / 43%), transparent 70%);
+}
+.letter .invite-stack { width: min(100%, 442px); }
+.letter-paper {
+  isolation: isolate;
+  padding: clamp(35px, 9vw, 50px) clamp(31px, 8.3vw, 44px) clamp(38px, 9.5vw, 53px);
+  border: 1px solid var(--paper-edge);
+  background: linear-gradient(130deg, var(--paper-light), transparent 70%), var(--paper);
+  box-shadow: 0 18px 32px -19px var(--paper-shadow), 0 5px 12px -5px var(--paper-shadow);
+  font-family: "Songti SC", "STSong", "Noto Serif CJK SC", "Noto Serif SC", SimSun, Georgia, serif;
+}
+.letter-paper::before, .letter-paper::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+.letter-paper::before { inset: 6px; border: 1px solid var(--paper-rule); border-radius: 18px; }
+.letter-paper::after {
+  inset: 0;
+  border-radius: inherit;
+  opacity: .055;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='144' height='144'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%237f7f7f' filter='url(%23g)' d='M0 0h144v144H0z'/%3E%3C/svg%3E");
+}
+.letter-seal {
+  display: grid;
+  justify-items: center;
+  padding-bottom: clamp(28px, 4svh, 36px);
+  margin-bottom: clamp(28px, 4.4svh, 40px);
+  border-bottom: 1px solid var(--paper-rule);
+}
+.mark-letter { width: 80px; height: 60px; }
+.letter-paper h1 {
+  font-size: clamp(36px, 9.55vw, 46px);
+  font-weight: 650;
+  line-height: 1.28;
+  letter-spacing: .025em;
+}
+.letter-paper .salutation, .letter-paper .invite-note, .letter-signature {
+  font-size: clamp(17px, 4.65vw, 21px);
+  line-height: 1.75;
+  color: var(--body-ink);
+}
+.letter-paper .salutation { margin: 22px 0 0; }
+.letter-paper .invite-note { margin-top: 21px; font-size: clamp(16px, 4.35vw, 21px); }
+.letter-paper .invite-note p + p { margin-top: 0; }
+.letter-signature { margin-top: 29px; text-align: end; }
+.letter .invite-action { margin-top: clamp(30px, 7.5svh, 68px); }
+.letter .invite-install { margin-top: 9px; }
+@media (prefers-color-scheme: dark) {
+  .letter {
+    --paper: #111726;
+    --paper-edge: rgb(227 194 122 / 36%);
+    --paper-rule: rgb(227 194 122 / 24%);
+    --paper-light: rgb(110 119 143 / 7%);
+    --paper-shadow: rgb(0 0 0 / 68%);
+    --star-high: #f3db9e;
+    --star-mid: #e3c27a;
+    --star-low: #bb9b59;
+    --ring: #e3c27a;
+    background-image: radial-gradient(ellipse at 50% 45%, #131a29, transparent 66%);
+  }
+}
+@media (max-height: 640px), (max-width: 359px) {
+  .letter-paper { padding: 24px 25px; }
+  .letter-seal { padding-bottom: 18px; margin-bottom: 21px; }
+  .mark-letter { width: 66px; height: 50px; }
+  .letter-paper h1 { font-size: 33px; }
+  .letter-paper .salutation, .letter-paper .invite-note, .letter-signature { font-size: 16px; }
+  .letter-paper .salutation, .letter-paper .invite-note { margin-top: 16px; }
+  .letter-signature { margin-top: 21px; }
+  .letter .invite-action { margin-top: 24px; }
+}

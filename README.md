@@ -8,6 +8,7 @@
 
 ```sh
 pnpm install --frozen-lockfile
+pnpm test
 pnpm typecheck
 pnpm build
 pnpm check:dist
@@ -20,6 +21,7 @@ pnpm preview
 | --- | --- |
 | `/` | `index.html`、`src/pages.tsx`、`src/home.css`。品牌简介、鸿蒙应用与玩家 Web 入口 |
 | `/nfc/invite`、`/nfc/invite/` | `nfc/invite/index.html`、`src/pages.tsx`、`src/invite.css`。独立邀请文档，样式与星标内嵌 |
+| `/invite`、`/invite/` | `invite/index.html`、`src/cards/`。本地打包的 React 客户端按邀请参数绘制定制邀请函 |
 | `/.well-known/applinking.json` | `public/.well-known/applinking.json`。鸿蒙域名关联文件 |
 | `src/theme.css`、`public/brand/` | 共享主题与 Starward 正式品牌素材 |
 | `.github/workflows/deploy.yml`、`deploy/` | 自动发布、1Panel 站点规则、受限 SSH 发布端 |
@@ -36,6 +38,32 @@ pnpm preview
 
 两个地址均接受华为应用市场域名的 HTTPS 链接。按钮只打开配置好的地址，包括华为为该链接生成的固定参数。[华为邀请测试说明](https://developer.huawei.com/consumer/cn/doc/App/agc-help-appgallery-invite-testuser-0000002292624413/)
 
+### 定制邀请函
+
+三款主题均跟随系统深浅色与减少动态效果设置。定制页的安装入口只读取构建时校验过的 `VITE_APPGALLERY_URL`，留空时显示「鸿蒙版 · 邀请测试中」。
+
+短链使用 `/invite?id=demo_01`。`id` 须匹配 `^[A-Za-z0-9_-]{6,32}$`，合规短码通过 `GET /api/questions/v1/invitations/<code>` 读取邀请。主题、文案、账号及任务 ID 取自 API 响应。页面 URL 中的 `initialPassword` 只参与本地主按钮链接的拼接，须通过下表的 v1 校验，且响应须包含有效账号。读取请求省略 Cookie 等凭据和来源地址，并禁用浏览器缓存。
+
+API 默认使用 `https://api.sitkin.top`。在 `.env.local` 或构建环境中设置 `VITE_API_ORIGIN` 可覆盖。构建接受使用域名或 IPv4 地址的 HTTPS origin，端口和末尾的 `/` 可省略。CSP 将邀请函的生产数据连接限制在该 origin。跨源读取需由 API 的 CORS 策略允许邀请页来源。
+
+URL 省略 `id` 时，页面直接使用下表参数，零 API 请求。本地示例为 `/invite?theme=letter&to=林晚星&meta=赴星之约%20·%202026.12.24`。
+
+| 可选参数 | 含义与缺省行为 |
+| --- | --- |
+| `theme` | `aurora` 星穹极光（默认）、`letter` 星笺信封、`frost` 晨雾冰晶。未知值回退到极光 |
+| `to` | 称呼，最多 32 个字符。省略时隐藏 |
+| `title` | 主标题，最多 40 个字符。省略时使用主题标题 |
+| `note` | 寄语，最多 160 个字符。用 `%0A` 分段，省略时使用主题寄语 |
+| `meta` | 时间、地点或落款，最多 48 个字符。省略时隐藏，星笺主题靠右落款 |
+| `cta` | 主按钮文案，最多 18 个字符。省略时使用主题文案 |
+| `account` | v1 登录账号。先检查控制字符，再去除首尾空白并转小写，结果须匹配 `^[a-z0-9][a-z0-9._-]{2,31}$` |
+| `initialPassword` | 仅随有效账号传递。10～71 个 UTF-16 代码单元且 UTF-8 最多 72 字节，拒绝 C0、DEL、C1 和孤立代理项 |
+| `assignmentId` | 区分大小写的任务 ID，须匹配 `^[A-Za-z0-9_-]{1,100}$` |
+
+展示字段按 Unicode 码点截断，由 React 渲染为纯文本。控制字符（寄语换行除外）、双向文本控制符、错误编码或重复参数使对应字段回退。含传入账号或临时密码的自定义文案同样回退。主按钮指向当前域名的 `/nfc/invite?v=1`，仅附加有效的 NFC 字段。生成邀请链接时，对每个 NFC 参数值使用一次 `encodeURIComponent`，空格为 `%20`，加号为 `%2B`。
+
+添加主题时，在 `src/cards/themes/` 编写组件、日夜样式及默认文案，再将主题加入 `src/cards/registry.ts`。解析器与页面入口通过同一注册表选择主题。
+
 ### 鸿蒙 App Linking
 
 `com.sitkin.starward` 的正式 APP ID 为 `6917622040781575732`，来自正式发行签名 Profile。两站共用 `public/.well-known/applinking.json`。NFC 卡写入 `https://starward.sitkin.top/nfc/invite` 或 `https://starward.sitkin.cn/nfc/invite`，与应用声明的精确路径一致。带末尾斜杠的网页入口也能显示安装说明。
@@ -44,11 +72,15 @@ pnpm preview
 
 ### 邀请页隐私验收
 
-在本地预览打开 `/nfc/invite?v=1&account=demo&initialPassword=secret`。浏览器网络面板应只出现该 HTML 文档，响应为 200，无跳转。界面只展示邀请指引。生产邀请页没有 JavaScript、外部子资源、登录接口或存储写入。配置应用市场地址后，只有主动点击按钮才访问构建时的固定地址，链接同时设置 `noreferrer` 与 `no-referrer`。测试使用样例参数。初始导航的 URL 会随请求到达站点，邀请路径在 OpenResty 关闭访问日志。
+在本地预览打开 `/nfc/invite?v=1`。网络面板应只出现该 HTML 文档，响应为 200，无跳转。首页与 NFC 页的构建产物均为零 JavaScript。定制邀请函从同源加载脚本和样式，只在短链模式向配置的 API origin 读取邀请。通过浏览器拦截模拟短链响应时，可在请求 URL、标头和正文中核对没有临时密码。临时密码仅用于主按钮的目标地址。应用市场链接使用固定地址、`noreferrer` 与 `no-referrer`。两个邀请入口均关闭 OpenResty 访问日志，响应使用 `no-referrer`、`no-store` 与 `noindex, nofollow`。
+
+`pnpm check:dist` 在回环地址临时启动生产预览，核对本地产物、响应正文、响应头和两种邀请路径。公网校验 `pnpm check:live` 由 CI 发布后运行，本地仅在明确需要时执行。
+
+保持 `pnpm preview` 运行，用装有 Playwright、Chromium 和 Pillow 的 Python 环境执行 `python3 tests/capture-invites.py artifacts/validation/custom-invite-20261203`，可复验四种视口的布局、文字对比度与隐私行为，并重拍 12 张手机及桌面截图。
 
 ## GitHub Actions 与服务器
 
-推送到 `main` 或手动选择 `main` 会依次运行锁文件安装、类型检查、构建、三项产物校验和 SCP 发布。工作流递归传输整个 `dist` 目录并剥去首层目录，包含隐藏目录 `.well-known`。发布后，`pnpm check:live` 从 GitHub 运行器校验两个公网域名的 TLS、响应头以及响应正文与本次构建逐字节一致。仓库 Actions Secrets 如下。
+推送到 `main` 或手动选择 `main` 会依次运行锁文件安装、邀请函单测、类型检查、构建、产物校验和 SCP 发布。工作流递归传输整个 `dist` 目录并剥去首层目录，包含隐藏目录 `.well-known`。发布后，`pnpm check:live` 从 GitHub 运行器校验两个公网域名的 TLS、邀请隐私头、明文定制邀请 403，以及响应正文与本次构建逐字节一致。仓库 Actions Secrets 如下。
 
 | Secret | 作用 |
 | --- | --- |
@@ -57,7 +89,9 @@ pnpm preview
 | `SSH_KEY` | 仅供本仓库 Actions 使用的专用 Ed25519 私钥 |
 | `SERVER_PATH` | `/opt/1panel/apps/openresty/openresty/www/sites/starward.sitkin.top/publish/current` |
 
-SSH 主机指纹固定在工作流中，更换 ECS 主机密钥时从阿里云控制台核对新指纹，再更新工作流。发布账户只接受固定路径及锁定版本 scp-action 的上传操作。它把文件解入新目录，检查三个入口后原子切换 `current`。每次保留当前与上一版，清理更早版本。缺少入口或解包失败时，原版本继续服务。上一版带哈希的 CSS 等资源也有回退路径。两站共用发布目录。常规回滚可在 GitHub 对应用变更执行 revert 并推送到 `main`。
+SSH 主机指纹固定在工作流中，更换 ECS 主机密钥时从阿里云控制台核对新指纹，再更新工作流。发布账户只接受固定路径及锁定版本 scp-action 的上传操作。它把文件解入新目录，检查首页、两种邀请页与关联 JSON 后原子切换 `current`。每次保留当前与上一版，清理更早版本。缺少入口或解包失败时，原版本继续服务。上一版带哈希的 CSS 等资源也有回退路径。两站共用发布目录。常规回滚可在 GitHub 对应用变更执行 revert 并推送到 `main`。
+
+首次上线定制邀请函前，由服务器管理员同步两站使用的 `deploy/openresty-starward.conf` 和受限发布程序 `deploy/publish.py`，执行 `openresty -t` 通过后重载 OpenResty。常规静态产物发布仅更新 `dist`。
 
 ### 在 1Panel 重建
 

@@ -21,7 +21,8 @@ INCOMING = SITE / "incoming"
 RELEASES = SITE / "releases"
 MAX_BYTES = 32 * 1024 * 1024
 ARCHIVE = re.compile(r"[A-Za-z0-9]{10}\.tar\.gz")
-REQUIRED = ("index.html", "nfc/invite/index.html", ".well-known/applinking.json")
+ASSOCIATION = ".well-known/applinking.json"
+REQUIRED = ("index.html", "nfc/invite/index.html", "invite/index.html", ASSOCIATION)
 
 
 def require(condition, reason):
@@ -78,7 +79,7 @@ def extract(archive, stage):
                 with tar.extractfile(item) as source, dest.open("xb") as target:
                     shutil.copyfileobj(source, target)
     require(all((stage / entry).is_file() and (stage / entry).stat().st_size for entry in REQUIRED), "missing static entry")
-    with (stage / REQUIRED[2]).open() as association:
+    with (stage / ASSOCIATION).open() as association:
         require(json.load(association)["applinking"]["apps"][0]["appIdentifier"], "invalid domain association")
 
 
