@@ -37,7 +37,7 @@ jobs:
           key: ${{ secrets.SSH_KEY }}
           target: ${{ secrets.SERVER_PATH }}
           fingerprint: SHA256:8T7u0b+6jZ0SPMmP7GG/2DpmA+uVDinvO8YsGMgJl2k
-          version: v1.8.0
+          version: 1.8.0
           source: dist
           strip_components: 1
           rm: false

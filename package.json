@@ -6,12 +6,12 @@
   "packageManager": "pnpm@10.28.2",
   "engines": { "node": "24.x" },
   "scripts": {
-    "dev": "vite",
+    "dev": "node scripts/serve.mjs dev",
     "typecheck": "tsc --noEmit",
     "build": "vite build",
     "check:dist": "node scripts/check-dist.mjs",
     "check:live": "node scripts/check-live.mjs",
-    "preview": "node scripts/preview.mjs"
+    "preview": "node scripts/serve.mjs preview"
   },
   "dependencies": {
     "react": "19.3.1",

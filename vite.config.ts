@@ -23,7 +23,7 @@ function appGalleryUrl(raw?: string) {
 
 function pages(storeUrl: string): Plugin {
   function renderInvite(template: string) {
-    const mark = readFileSync(resolve(root, "public/brand/starward.webp")).toString("base64");
+    const mark = readFileSync(resolve(root, "src/invite-mark.webp")).toString("base64");
     const css = file("src/theme.css") + "\n" + file("src/invite.css");
     return template.replace("<!--invite-style-->", () => "<style>" + css + "</style>")
       .replace("<!--starward-invite-->", () => renderToStaticMarkup(createElement(Invite, {
