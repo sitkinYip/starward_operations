@@ -36,7 +36,7 @@ pnpm preview
 
 ## GitHub Actions 与服务器
 
-推送到 `main` 或手动选择 `main` 会依次运行锁文件安装、类型检查、构建、三项产物校验和 SCP 发布。工作流递归传输整个 `dist` 目录并剥去首层目录，包含隐藏目录 `.well-known`。仓库 Actions Secrets 如下。
+推送到 `main` 或手动选择 `main` 会依次运行锁文件安装、类型检查、构建、三项产物校验和 SCP 发布。工作流递归传输整个 `dist` 目录并剥去首层目录，包含隐藏目录 `.well-known`。发布后，`pnpm check:live` 从 GitHub 运行器校验两个公网域名的 TLS、响应头以及响应正文与本次构建逐字节一致。仓库 Actions Secrets 如下。
 
 | Secret | 作用 |
 | --- | --- |

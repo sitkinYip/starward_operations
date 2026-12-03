@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "build": "vite build",
     "check:dist": "node scripts/check-dist.mjs",
+    "check:live": "node scripts/check-live.mjs",
     "preview": "node scripts/preview.mjs"
   },
   "dependencies": {

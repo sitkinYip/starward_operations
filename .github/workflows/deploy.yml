@@ -41,3 +41,5 @@ jobs:
           source: dist
           strip_components: 1
           rm: false
+      - name: Verify both public HTTPS sites against this build
+        run: pnpm check:live
