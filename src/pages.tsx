@@ -1,11 +1,11 @@
 const playerUrl = "https://sitkin.top/questions/";
 
-type StoreProps = { storeUrl: string };
+export type StoreProps = { storeUrl: string; isTestInvite: boolean };
 
-function AppGalleryAction({ storeUrl }: StoreProps) {
+function AppGalleryAction({ storeUrl, isTestInvite }: StoreProps) {
   return storeUrl ? (
     <a className="action store" href={storeUrl} referrerPolicy="no-referrer" rel="noreferrer">
-      安装或打开鸿蒙 App
+      {isTestInvite ? "参加鸿蒙邀请测试" : "安装或打开鸿蒙 App"}
     </a>
   ) : (
     <button className="action store" type="button" disabled>鸿蒙版 · 邀请测试中</button>
@@ -23,7 +23,7 @@ function StarAtlas() {
   );
 }
 
-export function Home({ storeUrl }: StoreProps) {
+export function Home(store: StoreProps) {
   return (
     <>
       <header className="masthead">
@@ -39,7 +39,7 @@ export function Home({ storeUrl }: StoreProps) {
             <h1 id="brand-title">赴星之约</h1>
             <p className="intro">从一道题出发，循着线索探索，在旅途中收集来信与回忆。</p>
             <div className="actions" id="get-app">
-              <AppGalleryAction storeUrl={storeUrl} />
+              <AppGalleryAction {...store} />
               <a className="action player" href={playerUrl}>进入玩家网页版 <span aria-hidden="true">↗</span></a>
             </div>
           </div>
@@ -50,13 +50,13 @@ export function Home({ storeUrl }: StoreProps) {
   );
 }
 
-export function Invite({ storeUrl, markData }: StoreProps & { markData: string }) {
+export function Invite({ markData, ...store }: StoreProps & { markData: string }) {
   return (
     <main className="invite">
       <img className="invite-mark" src={markData} alt="" width="72" height="72" />
       <h1>赴星之约</h1>
       <p>你已碰触 NFC 邀请卡。请在鸿蒙手机上安装或打开应用，接受这份邀请。</p>
-      <AppGalleryAction storeUrl={storeUrl} />
+      <AppGalleryAction {...store} />
       <p className="tap-again">安装完成后，请再次碰一下邀请卡。</p>
     </main>
   );

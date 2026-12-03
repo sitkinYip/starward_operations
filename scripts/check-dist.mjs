@@ -15,6 +15,7 @@ assert.doesNotMatch(invite, /<script\b|<form\b|http-equiv="refresh"|initialPassw
 for (const [, src] of invite.matchAll(/\b(?:src|href)="([^"]*)"/gi)) {
   assert.match(src, /^(?:data:|https:\/\/appgallery(?:\.cloud)?\.huawei\.com\/)/, "Unexpected invitation resource or destination");
 }
-const apps = JSON.parse(association).applinking?.apps;
-assert.ok(Array.isArray(apps) && apps.length && apps.every(app => typeof app.appIdentifier === "string" && app.appIdentifier.trim()));
+const apps = JSON.parse(association).applinking.apps;
+assert.deepEqual(apps.map(app => app.appIdentifier), ["6917622040781575732"],
+  "域名关联须使用 com.sitkin.starward 发布签名 Profile 中的正式 APP ID");
 console.log("首页、独立 NFC 静态页及 HarmonyOS 域名关联文件校验通过。");

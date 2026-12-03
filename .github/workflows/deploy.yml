@@ -28,6 +28,7 @@ jobs:
       - run: pnpm build
         env:
           VITE_APPGALLERY_URL: ${{ vars.VITE_APPGALLERY_URL }}
+          VITE_INVITE_TEST_URL: ${{ vars.VITE_INVITE_TEST_URL }}
       - run: pnpm check:dist
       - name: Publish the entire dist directory, including .well-known
         uses: appleboy/scp-action@ff85246acaad7bdce478db94a363cd2bf7c90345 # v1.0.0

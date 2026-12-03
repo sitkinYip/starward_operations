@@ -26,9 +26,21 @@ pnpm preview
 
 ### 接入华为应用市场
 
-取得正式应用详情地址后，在仓库 **Settings → Secrets and variables → Actions → Variables** 添加 `VITE_APPGALLERY_URL`，再执行 **Actions → Build and deploy Starward → Run workflow → main**。本地可复制 `.env.example` 为 `.env.local` 后填写。构建只接受华为应用市场域名的 HTTPS 详情地址。留空时，首页和邀请页都显示“鸿蒙版 · 邀请测试中”。玩家网页版可照常使用。
+在仓库 **Settings → Secrets and variables → Actions → Variables** 管理两个可选的下载地址。本地开发可填写 `.env.local`。修改 GitHub 变量后，通过 **Actions → Build and deploy Starward → Run workflow → main** 重新构建。
 
-把 `public/.well-known/applinking.json` 内的 `REPLACE_WITH_REAL_HARMONYOS_APP_ID` 替换为开发者后台的真实 **APP ID**。`com.sitkin.starward` 是包名。原生应用还须按正式签名配置声明相应域名和邀请路径，两个域名分别做真机关联与碰卡验收。[华为 App Linking 指南](https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/app-linking-startupapp)
+| 配置 | 首页与 NFC 页的鸿蒙按钮 |
+| --- | --- |
+| 两个变量均留空 | 显示“鸿蒙版 · 邀请测试中”，玩家网页版照常开放 |
+| 仅设置 `VITE_INVITE_TEST_URL` | 显示“参加鸿蒙邀请测试”，打开开发者中心生成、适合对外分享的 AppGallery 邀请链接。测试资格和有效期由华为管理 |
+| 设置 `VITE_APPGALLERY_URL` | 显示“安装或打开鸿蒙 App”，优先使用正式应用详情地址 |
+
+两个地址均接受华为应用市场域名的 HTTPS 链接。按钮只打开配置好的地址，包括华为为该链接生成的固定参数。[华为邀请测试说明](https://developer.huawei.com/consumer/cn/doc/App/agc-help-appgallery-invite-testuser-0000002292624413/)
+
+### 鸿蒙 App Linking
+
+`com.sitkin.starward` 的正式 APP ID 为 `6917622040781575732`，来自正式发行签名 Profile。两站共用 `public/.well-known/applinking.json`。NFC 卡写入 `https://starward.sitkin.top/nfc/invite` 或 `https://starward.sitkin.cn/nfc/invite`，与应用声明的精确路径一致。带末尾斜杠的网页入口也能显示安装说明。
+
+在华为开发者中心选择「赴星之约」，进入「推广运营 → 增长运营 → App Linking → 应用链接」，分别发布两个 HTTPS 域名并查看关联应用。真机验收需安装包含这两条域名声明的应用版本，通过系统 NFC 碰卡分别验证。[华为 App Linking 指南](https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/app-linking-startupapp)
 
 ### 邀请页隐私验收
 
