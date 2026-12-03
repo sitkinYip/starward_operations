@@ -1,0 +1,43 @@
+name: Build and deploy Starward
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: starward-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm build
+        env:
+          VITE_APPGALLERY_URL: ${{ vars.VITE_APPGALLERY_URL }}
+      - run: pnpm check:dist
+      - name: Publish the entire dist directory, including .well-known
+        uses: appleboy/scp-action@ff85246acaad7bdce478db94a363cd2bf7c90345 # v1.0.0
+        with:
+          host: ${{ secrets.HOST }}
+          username: ${{ secrets.USERNAME }}
+          key: ${{ secrets.SSH_KEY }}
+          target: ${{ secrets.SERVER_PATH }}
+          fingerprint: SHA256:8T7u0b+6jZ0SPMmP7GG/2DpmA+uVDinvO8YsGMgJl2k
+          version: v1.8.0
+          source: dist
+          strip_components: 1
+          rm: false

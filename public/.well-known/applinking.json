@@ -1,0 +1,7 @@
+{
+  "applinking": {
+    "apps": [
+      { "appIdentifier": "REPLACE_WITH_REAL_HARMONYOS_APP_ID" }
+    ]
+  }
+}
