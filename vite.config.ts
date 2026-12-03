@@ -102,7 +102,7 @@ export default defineConfig(({ mode }) => {
   return {
     appType: "mpa",
     define: {
-      __INVITE_APPGALLERY_URL__: JSON.stringify(publicStore),
+      __INVITE_DOWNLOAD_URL__: JSON.stringify(storeUrl),
       __INVITE_API_ORIGIN__: JSON.stringify(apiOrigin),
     },
     plugins: [pages({ storeUrl, isTestInvite: !publicStore && Boolean(storeUrl) }, apiOrigin)],

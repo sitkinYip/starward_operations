@@ -9,7 +9,7 @@ async function check(host) {
     });
     assert.equal(response.status, 403, host + path);
     assert.equal(response.headers.get("location"), null);
-    checkPrivacyHeaders(response.headers);
+    checkPrivacyHeaders(response.headers, response.url);
   }
 }
 

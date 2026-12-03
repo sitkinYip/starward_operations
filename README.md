@@ -28,7 +28,9 @@ pnpm preview
 
 ### 接入华为应用市场
 
-在仓库 **Settings → Secrets and variables → Actions → Variables** 管理两个可选的下载地址。本地开发可填写 `.env.local`。修改 GitHub 变量后，通过 **Actions → Build and deploy Starward → Run workflow → main** 重新构建。
+线上下载地址在仓库 **Settings → Secrets and variables → Actions → Variables** 设置。修改后，通过 **Actions → Build and deploy Starward → Run workflow → main** 重新构建并发布。
+
+本地第一次配置时，将 `.env.example` 复制为 `.env.local`，在副本中填写地址。`.env.example` 仅列出配置示例。编辑 `.env.local` 后，开发模式重启 `pnpm dev`，预览模式先运行 `pnpm build`。
 
 | 配置 | 首页与 NFC 页的鸿蒙按钮 |
 | --- | --- |
@@ -40,7 +42,7 @@ pnpm preview
 
 ### 定制邀请函
 
-三款主题均跟随系统深浅色与减少动态效果设置。定制页的安装入口只读取构建时校验过的 `VITE_APPGALLERY_URL`，留空时显示「鸿蒙版 · 邀请测试中」。
+三款主题均跟随系统深浅色与减少动态效果设置。邀请函底部的安装入口与首页、NFC 页共用下载地址。仅填写邀请测试链接时，玩家可从任一主题参加华为邀请测试。两个地址均留空时显示「鸿蒙版 · 邀请测试中」。
 
 短链使用 `/invite?id=demo_01`。`id` 须匹配 `^[A-Za-z0-9_-]{6,32}$`，合规短码通过 `GET /api/questions/v1/invitations/<code>` 读取邀请。主题、文案、账号及任务 ID 取自 API 响应。页面 URL 中的 `initialPassword` 只参与本地主按钮链接的拼接，须通过下表的 v1 校验，且响应须包含有效账号。读取请求省略 Cookie 等凭据和来源地址，并禁用浏览器缓存。
 

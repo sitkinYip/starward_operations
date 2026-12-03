@@ -4,11 +4,11 @@ import { InviteStatus } from "./InviteStatus";
 import { parseInvite, parseShortInvite } from "./parser";
 import { loadShortInvite, readInviteId } from "./short-invite";
 
-declare const __INVITE_APPGALLERY_URL__: string;
+declare const __INVITE_DOWNLOAD_URL__: string;
 declare const __INVITE_API_ORIGIN__: string;
 
 const root = createRoot(document.getElementById("invitation")!);
-const storeUrl = __INVITE_APPGALLERY_URL__;
+const storeUrl = __INVITE_DOWNLOAD_URL__;
 const search = window.location.search;
 const invite = readInviteId(search);
 
