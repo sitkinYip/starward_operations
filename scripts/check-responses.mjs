@@ -16,8 +16,11 @@ export function checkNfcDocument(html) {
   assert.equal(scripts[0][2].trim(), "", "Unexpected inline NFC script");
 
   for (const [, url] of html.matchAll(/\b(?:src|href)="([^"]*)"/gi)) {
-    assert.match(url, /^(?:data:,|data:image\/webp;base64,[\w+/=]+|\/assets\/[\w.-]+\.js|https:\/\/appgallery(?:\.cloud)?\.huawei\.com\/[^?#]+)$/,
+    const decoded = url.replaceAll("&amp;", "&");
+    assert.match(decoded, /^(?:data:,|data:image\/webp;base64,[\w+/=]+|\/assets\/[\w.-]+\.js|https:\/\/appgallery(?:\.cloud)?\.huawei\.com\/[^\s"<>]+)$/,
       "Unexpected NFC resource or destination");
+    assert.doesNotMatch(decoded, /(?:^|[?&])(?:account|initialPassword|assignmentId)=/i,
+      "Invitation credentials must never appear in static NFC destinations");
   }
   for (const [anchor] of html.matchAll(/<a\b[^>]*>/gi)) {
     assert.match(anchor, /\brel="noreferrer"/i);

@@ -26,23 +26,26 @@ async function readCardModule(dist) {
   return readFile(join(dist, script), "utf8");
 }
 
-test("the home page preserves the Huawei test link and invitations use the testing notice without VITE_APPGALLERY_URL", async t => {
+test("the home page and both invitation pages preserve the Huawei test link when VITE_APPGALLERY_URL is unset", async t => {
   const dist = await build(t, "");
+  const encoded = invite.replaceAll("&", "&amp;");
   const home = await readFile(join(dist, "index.html"), "utf8");
-  assert.ok(home.includes('href="' + invite.replaceAll("&", "&amp;") + '"'));
+  assert.ok(home.includes('href="' + encoded + '"'));
   assert.match(home, /参加鸿蒙邀请测试/);
   const nfc = await readFile(join(dist, "nfc/invite/index.html"), "utf8");
-  assert.match(nfc, /鸿蒙版 · 邀请测试中/);
-  assert.ok(!nfc.includes(invite.split("?")[0]));
-  assert.ok(!(await readCardModule(dist)).includes(invite.split("?")[0]));
+  assert.ok(nfc.includes('href="' + encoded + '"'));
+  assert.match(nfc, /参加鸿蒙邀请测试/);
+  const client = await readCardModule(dist);
+  assert.ok(client.includes(invite));
 });
 
-test("both invitation pages strip all query parameters and the fragment from the configured store URL", async t => {
-  const dist = await build(t, listing + "?tracking=example#details");
+test("VITE_APPGALLERY_URL takes precedence over the test invitation across all entry points", async t => {
+  const dist = await build(t, listing);
   const nfc = await readFile(join(dist, "nfc/invite/index.html"), "utf8");
   assert.ok(nfc.includes('href="' + listing + '"'));
-  assert.doesNotMatch(nfc, /tracking=example|#details/);
+  assert.match(nfc, /安装鸿蒙版/);
+  assert.ok(!nfc.includes("invitationCode=example"));
   const client = await readCardModule(dist);
   assert.ok(client.includes(listing));
-  assert.doesNotMatch(client, /tracking=example|#details/);
+  assert.ok(!client.includes("invitationCode=example"));
 });

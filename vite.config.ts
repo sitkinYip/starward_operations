@@ -35,13 +35,13 @@ function invitationApiOrigin(raw = "https://api.sitkin.top") {
   return url.origin;
 }
 
-function pages(store: StoreProps, inviteStoreUrl: string, apiOrigin: string): Plugin {
+function pages(store: StoreProps, apiOrigin: string): Plugin {
   function renderInvite(template: string) {
     const mark = readFileSync(resolve(root, "src/invite-mark.webp")).toString("base64");
     const css = ["src/theme.css", "src/invite.css", "src/cards/launch.css"].map(file).join("\n");
     return template.replace("<!--invite-style-->", () => "<style>" + css + "</style>")
       .replace("<!--starward-invite-->", () => renderToStaticMarkup(createElement(Invite, {
-        storeUrl: inviteStoreUrl, markData: "data:image/webp;base64," + mark,
+        ...store, markData: "data:image/webp;base64," + mark,
       })));
   }
 
@@ -101,14 +101,15 @@ export default defineConfig(({ mode }) => {
   const apiOrigin = invitationApiOrigin(env.VITE_API_ORIGIN);
   const publicStore = appGalleryUrl(env.VITE_APPGALLERY_URL);
   const storeUrl = publicStore || appGalleryUrl(env.VITE_INVITE_TEST_URL);
-  const inviteStoreUrl = publicStore.split(/[?#]/, 1)[0];
+  const isTestInvite = !publicStore && Boolean(storeUrl);
   return {
     appType: "mpa",
     define: {
-      __INVITE_DOWNLOAD_URL__: JSON.stringify(inviteStoreUrl),
+      __INVITE_DOWNLOAD_URL__: JSON.stringify(storeUrl),
+      __INVITE_IS_TEST__: JSON.stringify(isTestInvite),
       __INVITE_API_ORIGIN__: JSON.stringify(apiOrigin),
     },
-    plugins: [pages({ storeUrl, isTestInvite: !publicStore && Boolean(storeUrl) }, inviteStoreUrl, apiOrigin)],
+    plugins: [pages({ storeUrl, isTestInvite }, apiOrigin)],
     build: {
       modulePreload: { polyfill: false },
       rolldownOptions: {

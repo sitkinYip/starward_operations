@@ -52,7 +52,8 @@ export function Home(store: StoreProps) {
   );
 }
 
-export function Invite({ markData, storeUrl }: { markData: string; storeUrl: string }) {
+export function Invite({ markData, storeUrl, isTestInvite }: StoreProps & { markData: string }) {
+  const installLabel = isTestInvite ? "参加鸿蒙邀请测试" : "安装鸿蒙版";
   return (
     <>
       <main className="invite">
@@ -63,10 +64,10 @@ export function Invite({ markData, storeUrl }: { markData: string; storeUrl: str
           <button className="action store" type="button" data-launch-button disabled>
             <span data-launch-label>打开赴星之约 App</span>
           </button>
-          <LaunchFallback storeUrl={storeUrl} />
+          <LaunchFallback storeUrl={storeUrl} installLabel={installLabel} />
         </div>
         {storeUrl ? (
-          <a className="action nfc-install" href={storeUrl} referrerPolicy="no-referrer" rel="noreferrer">安装鸿蒙版</a>
+          <a className="action nfc-install" href={storeUrl} referrerPolicy="no-referrer" rel="noreferrer">{installLabel}</a>
         ) : <p className="nfc-install tap-again">鸿蒙版 · 邀请测试中</p>}
         <p className="tap-again">安装完成后，请再次碰一下邀请卡。</p>
       </main>

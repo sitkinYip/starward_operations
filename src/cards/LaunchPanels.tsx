@@ -15,12 +15,12 @@ export function BrowserGuide({ nfc = false }: { nfc?: boolean }) {
   );
 }
 
-export function LaunchFallback({ storeUrl }: { storeUrl: string }) {
+export function LaunchFallback({ storeUrl, installLabel = "安装鸿蒙版" }: { storeUrl: string; installLabel?: string }) {
   return (
     <div className="launch-fallback" hidden>
       <p role="status">未检测到已安装的赴星之约</p>
       {storeUrl ? (
-        <a className="launch-install" href={storeUrl} rel="noreferrer" referrerPolicy="no-referrer">安装鸿蒙版</a>
+        <a className="launch-install" href={storeUrl} rel="noreferrer" referrerPolicy="no-referrer">{installLabel}</a>
       ) : <p>鸿蒙版 · 邀请测试中</p>}
     </div>
   );
