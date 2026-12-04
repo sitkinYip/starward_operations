@@ -3,7 +3,7 @@ import { StarMark } from "../StarMark";
 import type { CardProps, CardTheme } from "../types";
 import "./letter.css";
 
-function LetterCard({ to, title, note, meta, cta, href, storeUrl }: CardProps) {
+function LetterCard({ to, title, note, meta, cta, deepLink, storeUrl }: CardProps) {
   return (
     <main className="invite-page letter">
       <div className="invite-stack">
@@ -14,7 +14,7 @@ function LetterCard({ to, title, note, meta, cta, href, storeUrl }: CardProps) {
           <Note note={note} />
           {meta && <p className="invite-meta letter-signature">—— {meta}</p>}
         </article>
-        <PrimaryAction cta={cta} href={href} />
+        <PrimaryAction cta={cta} deepLink={deepLink} storeUrl={storeUrl} />
         <InstallAction storeUrl={storeUrl} prompt="还没安装？" linkText="获取赴星之约鸿蒙版" />
       </div>
     </main>

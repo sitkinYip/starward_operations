@@ -12,16 +12,18 @@ pnpm test
 pnpm typecheck
 pnpm build
 pnpm check:dist
+git diff --check
 pnpm preview
 ```
 
-预览默认位于 `http://127.0.0.1:4173`。编辑页面时可用 `pnpm dev`。首页与 NFC 页均由 Vite 在构建时将 React 组件渲染为 HTML。上线只需 OpenResty，无需运行 Node 服务。页面使用本地品牌资源、系统字体、极光玻璃 v2 的深浅色与圆角，并遵循系统减少动画设置。
+预览默认位于 `http://127.0.0.1:4173`。编辑页面时可用 `pnpm dev`。首页与 NFC 页均由 Vite 在构建时将 React 组件渲染为 HTML，NFC 页由同源模块增强。上线只需 OpenResty，无需运行 Node 服务。页面使用本地品牌资源、系统字体、极光玻璃 v2 的深浅色与圆角，并遵循系统减少动画设置。
 
 | 路径 | 源文件和用途 |
 | --- | --- |
 | `/` | `index.html`、`src/pages.tsx`、`src/home.css`。品牌简介、鸿蒙应用与玩家 Web 入口 |
-| `/nfc/invite`、`/nfc/invite/` | `nfc/invite/index.html`、`src/pages.tsx`、`src/invite.css`。独立邀请文档，样式与星标内嵌 |
+| `/nfc/invite`、`/nfc/invite/` | `nfc/invite/index.html`、`src/pages.tsx`、`src/invite.css`、`src/cards/nfc.ts`。独立邀请文档，样式与星标内嵌 |
 | `/invite`、`/invite/` | `invite/index.html`、`src/cards/`。本地打包的 React 客户端按邀请参数绘制定制邀请函 |
+| `src/cards/app-launch.ts` | 两个邀请入口共用的 v1 协议校验、内置浏览器识别与唤起超时 |
 | `/.well-known/applinking.json` | `public/.well-known/applinking.json`。鸿蒙域名关联文件 |
 | `src/theme.css`、`public/brand/` | 共享主题与 Starward 正式品牌素材 |
 | `.github/workflows/deploy.yml`、`deploy/` | 自动发布、1Panel 站点规则、受限 SSH 发布端 |
@@ -32,19 +34,19 @@ pnpm preview
 
 本地第一次配置时，将 `.env.example` 复制为 `.env.local`，在副本中填写地址。`.env.example` 仅列出配置示例。编辑 `.env.local` 后，开发模式重启 `pnpm dev`，预览模式先运行 `pnpm build`。
 
-| 配置 | 首页与 NFC 页的鸿蒙按钮 |
-| --- | --- |
-| 两个变量均留空 | 显示“鸿蒙版 · 邀请测试中”，玩家网页版照常开放 |
-| 仅设置 `VITE_INVITE_TEST_URL` | 显示“参加鸿蒙邀请测试”，打开开发者中心生成、适合对外分享的 AppGallery 邀请链接。测试资格和有效期由华为管理 |
-| 设置 `VITE_APPGALLERY_URL` | 显示“安装或打开鸿蒙 App”，优先使用正式应用详情地址 |
+| 配置 | 首页 | 两个邀请页 |
+| --- | --- | --- |
+| 两个变量均留空 | 鸿蒙版 · 邀请测试中 | 鸿蒙版 · 邀请测试中 |
+| 仅设置 `VITE_INVITE_TEST_URL` | 参加鸿蒙邀请测试 | 鸿蒙版 · 邀请测试中 |
+| 设置 `VITE_APPGALLERY_URL` | 安装或打开鸿蒙 App | 安装鸿蒙版 |
 
-两个地址均接受华为应用市场域名的 HTTPS 链接。按钮只打开配置好的地址，包括华为为该链接生成的固定参数。[华为邀请测试说明](https://developer.huawei.com/consumer/cn/doc/App/agc-help-appgallery-invite-testuser-0000002292624413/)
+两个变量均接受华为应用市场域名的 HTTPS 链接。首页保留配置地址中的固定参数。邀请页使用 `VITE_APPGALLERY_URL` 的域名和路径，请配置无需查询参数即可访问的应用详情或邀请测试地址。需要华为生成的 `taskId` 和 `invitationCode` 时，可把完整测试链接配置到首页使用的 `VITE_INVITE_TEST_URL`。[华为邀请测试说明](https://developer.huawei.com/consumer/cn/doc/App/agc-help-appgallery-invite-testuser-0000002292624413/)
 
 ### 定制邀请函
 
-三款主题均跟随系统深浅色与减少动态效果设置。邀请函底部的安装入口与首页、NFC 页共用下载地址。仅填写邀请测试链接时，玩家可从任一主题参加华为邀请测试。两个地址均留空时显示「鸿蒙版 · 邀请测试中」。
+三款主题均跟随系统深浅色与减少动态效果设置。微信内可先阅读完整邀请函，点击主按钮后显示指向右上角菜单的极光玻璃指引，可点击空白处或「知道了」关闭。NFC 页在微信内打开时自动显示指引，引导使用「在默认浏览器中打开」交给系统处理 App Linking。QQ、微博等内置浏览器在点击主按钮后提示使用浏览器打开。
 
-短链使用 `/invite?id=demo_01`。`id` 须匹配 `^[A-Za-z0-9_-]{6,32}$`，合规短码通过 `GET /api/questions/v1/invitations/<code>` 读取邀请。主题、文案、账号及任务 ID 取自 API 响应。页面 URL 中的 `initialPassword` 只参与本地主按钮链接的拼接，须通过下表的 v1 校验，且响应须包含有效账号。读取请求省略 Cookie 等凭据和来源地址，并禁用浏览器缓存。
+短链使用 `/invite?id=demo_01`。`id` 须匹配 `^[A-Za-z0-9_-]{6,32}$`，合规短码通过 `GET /api/questions/v1/invitations/<code>` 读取邀请。主题、文案、账号及任务 ID 取自 API 响应。页面 URL 中的 `initialPassword` 只用于在内存中生成应用唤起地址，须通过下表的 v1 校验，且响应须包含有效账号。读取请求省略 Cookie 等凭据和来源地址，并禁用浏览器缓存。
 
 API 默认使用 `https://api.sitkin.top`。在 `.env.local` 或构建环境中设置 `VITE_API_ORIGIN` 可覆盖。构建接受使用域名或 IPv4 地址的 HTTPS origin，端口和末尾的 `/` 可省略。CSP 将邀请函的生产数据连接限制在该 origin。跨源读取需由 API 的 CORS 策略允许邀请页来源。
 
@@ -62,7 +64,9 @@ URL 省略 `id` 时，页面直接使用下表参数，零 API 请求。本地�
 | `initialPassword` | 仅随有效账号传递。10～71 个 UTF-16 代码单元且 UTF-8 最多 72 字节，拒绝 C0、DEL、C1 和孤立代理项 |
 | `assignmentId` | 区分大小写的任务 ID，须匹配 `^[A-Za-z0-9_-]{1,100}$` |
 
-展示字段按 Unicode 码点截断，由 React 渲染为纯文本。控制字符（寄语换行除外）、双向文本控制符、错误编码或重复参数使对应字段回退。含传入账号或临时密码的自定义文案同样回退。主按钮指向当前域名的 `/nfc/invite?v=1`，仅附加有效的 NFC 字段。生成邀请链接时，对每个 NFC 参数值使用一次 `encodeURIComponent`，空格为 `%20`，加号为 `%2B`。
+展示字段按 Unicode 码点截断，由 React 渲染为纯文本。控制字符（寄语换行除外）、双向文本控制符、错误编码或重复参数使对应字段回退。含传入账号或临时密码的自定义文案同样回退。两个邀请页只在系统浏览器里点击主按钮时尝试打开 `starward://invite?v=1`，并附加合法 NFC 字段。生成邀请链接时，对每个 NFC 参数值使用一次 `encodeURIComponent`，空格为 `%20`，加号为 `%2B`。
+
+唤起后，页面进入后台、隐藏或失焦即恢复按钮。1.8 秒后页面仍在前台时，显示「未检测到已安装的赴星之约」、鸿蒙安装入口和「再试一次打开应用」。安装入口取决于 `VITE_APPGALLERY_URL`。
 
 添加主题时，在 `src/cards/themes/` 编写组件、日夜样式及默认文案，再将主题加入 `src/cards/registry.ts`。解析器与页面入口通过同一注册表选择主题。
 
@@ -74,11 +78,13 @@ URL 省略 `id` 时，页面直接使用下表参数，零 API 请求。本地�
 
 ### 邀请页隐私验收
 
-在本地预览打开 `/nfc/invite?v=1`。网络面板应只出现该 HTML 文档，响应为 200，无跳转。首页与 NFC 页的构建产物均为零 JavaScript。定制邀请函从同源加载脚本和样式，只在短链模式向配置的 API origin 读取邀请。通过浏览器拦截模拟短链响应时，可在请求 URL、标头和正文中核对没有临时密码。临时密码仅用于主按钮的目标地址。应用市场链接使用固定地址、`noreferrer` 与 `no-referrer`。两个邀请入口均关闭 OpenResty 访问日志，响应使用 `no-referrer`、`no-store` 与 `noindex, nofollow`。
+在本地预览打开 `/nfc/invite?v=1`。HTML 应直返 200，并只加载同源构建模块。NFC 的 CSP 只允许同源脚本，`connect-src 'none'` 禁止 API 请求，自定义协议由浏览器处理顶层导航。首页仍是纯 HTML。定制邀请函从同源加载脚本和样式，只在短链模式向配置的 API origin 读取邀请。账号和临时密码由打开邀请链接时的 URL 提供，客户端仅在内存中将其用于应用唤起。验收时核对 DOM、标题、浏览器控制台、存储、后续 HTTP 请求及应用市场 URL。应用市场链接使用无查询参数的地址、`noreferrer` 与 `no-referrer`。两个邀请入口均关闭 OpenResty 访问日志，响应使用 `no-referrer`、`no-store` 与 `noindex, nofollow`。
 
 `pnpm check:dist` 在回环地址临时启动生产预览，核对本地产物、响应正文、响应头和两种邀请路径。公网校验 `pnpm check:live` 由 CI 发布后运行，本地仅在明确需要时执行。
 
 保持 `pnpm preview` 运行，用装有 Playwright、Chromium 和 Pillow 的 Python 环境执行 `python3 tests/capture-invites.py artifacts/validation/custom-invite-20261203`，可复验四种视口的布局、文字对比度与隐私行为，并重拍 12 张手机及桌面截图。
+
+唤起验收使用 `python3 tests/capture-deeplinks.py artifacts/validation/deeplink-20261204`。若预览构建已配置应用市场地址，传入 `--store-url` 及其无查询参数版本。脚本以微信 UA 检查引导的日夜模式和窄屏布局，以常规 UA 核对 Chromium 发出的协议导航、超时、失焦取消、安装按钮与隐私行为。实际进入 App 的结果需在已安装应用的鸿蒙设备上通过扫码、NFC 和微信菜单分别确认。
 
 ## GitHub Actions 与服务器
 

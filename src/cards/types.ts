@@ -9,7 +9,7 @@ export interface CardCopy {
 export interface CardProps extends CardCopy {
   to?: string;
   meta?: string;
-  href: string;
+  deepLink: string;
   storeUrl: string;
 }
 

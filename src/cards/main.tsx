@@ -1,5 +1,6 @@
 import { createRoot } from "react-dom/client";
 import "./cards.css";
+import "./launch.css";
 import { InviteStatus } from "./InviteStatus";
 import { parseInvite, parseShortInvite } from "./parser";
 import { loadShortInvite, readInviteId } from "./short-invite";

@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { defineConfig, loadEnv, type Connect, type Plugin } from "vite";
+import { BrowserGuide } from "./src/cards/LaunchPanels.tsx";
 import { Home, Invite, type StoreProps } from "./src/pages.tsx";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
@@ -34,13 +35,13 @@ function invitationApiOrigin(raw = "https://api.sitkin.top") {
   return url.origin;
 }
 
-function pages(store: StoreProps, apiOrigin: string): Plugin {
+function pages(store: StoreProps, inviteStoreUrl: string, apiOrigin: string): Plugin {
   function renderInvite(template: string) {
     const mark = readFileSync(resolve(root, "src/invite-mark.webp")).toString("base64");
-    const css = file("src/theme.css") + "\n" + file("src/invite.css");
+    const css = ["src/theme.css", "src/invite.css", "src/cards/launch.css"].map(file).join("\n");
     return template.replace("<!--invite-style-->", () => "<style>" + css + "</style>")
       .replace("<!--starward-invite-->", () => renderToStaticMarkup(createElement(Invite, {
-        ...store, markData: "data:image/webp;base64," + mark,
+        storeUrl: inviteStoreUrl, markData: "data:image/webp;base64," + mark,
       })));
   }
 
@@ -73,7 +74,8 @@ function pages(store: StoreProps, apiOrigin: string): Plugin {
         if (context.filename === resolve(root, inviteEntry)) return renderInvite(template);
         if (context.filename === resolve(root, cardEntry)) {
           const connections = context.server ? "'self' " + apiOrigin : apiOrigin;
-          const card = template.replace("connect-src 'none'", "connect-src " + connections);
+          const card = template.replace("connect-src 'none'", "connect-src " + connections)
+            .replace("<!--browser-guide-->", () => renderToStaticMarkup(createElement(BrowserGuide)));
           // Vite injects CSS and connects to its HMR socket only in development.
           return context.server ? card.replace("style-src 'self'", "style-src 'self' 'unsafe-inline'") : card;
         }
@@ -99,14 +101,16 @@ export default defineConfig(({ mode }) => {
   const apiOrigin = invitationApiOrigin(env.VITE_API_ORIGIN);
   const publicStore = appGalleryUrl(env.VITE_APPGALLERY_URL);
   const storeUrl = publicStore || appGalleryUrl(env.VITE_INVITE_TEST_URL);
+  const inviteStoreUrl = publicStore.split(/[?#]/, 1)[0];
   return {
     appType: "mpa",
     define: {
-      __INVITE_DOWNLOAD_URL__: JSON.stringify(storeUrl),
+      __INVITE_DOWNLOAD_URL__: JSON.stringify(inviteStoreUrl),
       __INVITE_API_ORIGIN__: JSON.stringify(apiOrigin),
     },
-    plugins: [pages({ storeUrl, isTestInvite: !publicStore && Boolean(storeUrl) }, apiOrigin)],
+    plugins: [pages({ storeUrl, isTestInvite: !publicStore && Boolean(storeUrl) }, inviteStoreUrl, apiOrigin)],
     build: {
+      modulePreload: { polyfill: false },
       rolldownOptions: {
         input: { home: resolve(root, "index.html"), invite: resolve(root, inviteEntry), customInvite: resolve(root, cardEntry) },
       },

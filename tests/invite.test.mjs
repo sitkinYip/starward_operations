@@ -36,7 +36,7 @@ for (const [id, title, note, cta] of defaults) {
     const search = "?theme=" + id;
     const { theme, props } = parseInvite(search);
     assert.equal(theme.id, id);
-    assert.deepEqual(props, { title, note, cta, to: undefined, meta: undefined, href: "/nfc/invite?v=1" });
+    assert.deepEqual(props, { title, note, cta, to: undefined, meta: undefined, deepLink: "starward://invite?v=1" });
     const html = render(search);
     assert.ok(html.includes(title) && html.includes(cta));
     for (const line of note.split("\n")) assert.ok(html.includes("<p>" + line + "</p>"));
@@ -83,28 +83,28 @@ test("rejects controls before trimming or truncation and drops malformed or ambi
 test("forwards only canonical v1 fields, preserving plus, spaces and percent escapes exactly once", () => {
   const raw = "?assignmentId=Round_2&initialPassword=%20Keep+%2526%3F%23%26%3D%20&account=%20Demo_Guest%20"
     + "&theme=letter&meta=观测台&redirect=elsewhere&v=8";
-  assert.equal(parseInvite(raw).props.href,
-    "/nfc/invite?v=1&account=demo_guest&initialPassword=%20Keep%2B%2526%3F%23%26%3D%20&assignmentId=Round_2");
+  assert.equal(parseInvite(raw).props.deepLink,
+    "starward://invite?v=1&account=demo_guest&initialPassword=%20Keep%2B%2526%3F%23%26%3D%20&assignmentId=Round_2");
 });
 
 test("account and assignment boundaries preserve independent valid fields", () => {
   for (const account of ["abc", "a" + "z".repeat(31), "0-_.a"]) {
-    assert.equal(parseInvite("?account=" + account).props.href, "/nfc/invite?v=1&account=" + account);
+    assert.equal(parseInvite("?account=" + account).props.deepLink, "starward://invite?v=1&account=" + account);
   }
   for (const account of ["", "ab", "a".repeat(33), "_abc", "a%2Fb", "abc%0A", "abc&account=xyz"]) {
-    assert.equal(parseInvite("?initialPassword=ExamplePass42&assignmentId=A&account=" + account).props.href,
-      "/nfc/invite?v=1&assignmentId=A");
+    assert.equal(parseInvite("?initialPassword=ExamplePass42&assignmentId=A&account=" + account).props.deepLink,
+      "starward://invite?v=1&assignmentId=A");
   }
   const id = "A_" + "z".repeat(98);
-  assert.equal(parseInvite("?assignmentId=" + id).props.href, "/nfc/invite?v=1&assignmentId=" + id);
+  assert.equal(parseInvite("?assignmentId=" + id).props.deepLink, "starward://invite?v=1&assignmentId=" + id);
   for (const invalid of [id + "x", "A%2FB", "A%0A", "A&assignmentId=B", ""]) {
-    assert.equal(parseInvite("?account=abc&assignmentId=" + invalid).props.href, "/nfc/invite?v=1&account=abc");
+    assert.equal(parseInvite("?account=abc&assignmentId=" + invalid).props.deepLink, "starward://invite?v=1&account=abc");
   }
 });
 
 test("password limits use UTF-16 units and UTF-8 bytes, and reject controls and lone surrogates", () => {
-  const base = "/nfc/invite?v=1&account=demo";
-  const parse = raw => parseInvite("?account=demo&initialPassword=" + raw).props.href;
+  const base = "starward://invite?v=1&account=demo";
+  const parse = raw => parseInvite("?account=demo&initialPassword=" + raw).props.deepLink;
   for (const password of ["a".repeat(10), "a".repeat(71), "a".repeat(70) + "é", "星".repeat(24), "🌟".repeat(18)]) {
     assert.equal(parse(encodeURIComponent(password)), base + "&initialPassword=" + encodeURIComponent(password));
   }
@@ -117,16 +117,15 @@ test("password limits use UTF-16 units and UTF-8 bytes, and reject controls and 
   assert.equal(parse("ExamplePass42&initialPassword=Different42"), base);
 });
 
-test("credentials can occur only in the main href, including when copied into display parameters", () => {
+test("credentials stay out of the entire DOM, including when copied into display parameters", () => {
   const account = "demo_guest", password = "SamplePass2026";
-  const store = "https://appgallery.huawei.com/app/example?fixed=1";
+  const store = "https://appgallery.huawei.com/app/example";
   for (const [id] of defaults) {
     const params = new URLSearchParams({ theme: id, account, initialPassword: password,
       to: account.toUpperCase(), title: password, note: "寄语 " + password, meta: "署名 " + account, cta: password });
     const html = render("?" + params, store);
-    const mainHref = html.match(/href="\/nfc\/invite[^"]+"/)?.[0];
-    assert.ok(mainHref?.includes(account) && mainHref.includes(password));
-    assert.doesNotMatch(html.replace(mainHref, ""), /demo_guest|SamplePass2026/i);
+    assert.match(html, /<button\b[^>]*data-launch-button/);
+    assert.doesNotMatch(html, /demo_guest|SamplePass2026|starward:\/\//i);
     assert.ok(html.includes('href="' + store + '" rel="noreferrer" referrerPolicy="no-referrer"'));
   }
   const duplicate = render("?account=first_guest&account=other_guest&initialPassword=SamplePass2026&to=other_guest");
@@ -170,7 +169,7 @@ for (const [theme] of defaults) {
     assert.equal(parsed.theme.id, theme);
     assert.deepEqual(parsed.props, {
       to: card.to, title: card.title, note: card.note, meta: card.meta, cta: card.cta,
-      href: "/nfc/invite?v=1&account=api_guest&assignmentId=Api_24",
+      deepLink: "starward://invite?v=1&account=api_guest&assignmentId=Api_24",
     });
     const html = renderCard(parsed);
     assert.match(html, new RegExp('class="invite-page ' + theme + '"'));
@@ -180,7 +179,7 @@ for (const [theme] of defaults) {
   });
 }
 
-test("sends only the short code and keeps the local password in the same-origin NFC href", async t => {
+test("sends only the short code and keeps the local password in the in-memory deep link", async t => {
   const password = " Keep+%&Secret42 ";
   const encoded = encodeURIComponent(password);
   const search = "?id=" + shortCode + "&initialPassword=" + encoded.replace("%2B", "+");
@@ -206,30 +205,27 @@ test("sends only the short code and keeps the local password in the same-origin 
   assert.equal(request.body, null);
 
   const parsed = parseShortInvite(result.data, search);
-  assert.equal(parsed.props.href, "/nfc/invite?v=1&account=api_guest&initialPassword="
+  assert.equal(parsed.props.deepLink, "starward://invite?v=1&account=api_guest&initialPassword="
     + encoded + "&assignmentId=Api_24");
   const html = renderCard(parsed, storeUrl);
-  const mainHref = html.match(/href="\/nfc\/invite[^"]+"/)?.[0];
-  assert.ok(mainHref?.includes(encoded));
-  const publicMarkup = html.replace(mainHref, "");
-  assert.ok(!publicMarkup.includes(password));
-  assert.ok(!publicMarkup.includes(encoded));
-  assert.doesNotMatch(publicMarkup, /Secret42|BackendPass42|initialPassword/);
-  assert.ok(publicMarkup.includes('href="' + storeUrl + '" rel="noreferrer" referrerPolicy="no-referrer"'));
+  assert.ok(!html.includes(password));
+  assert.ok(!html.includes(encoded));
+  assert.doesNotMatch(html, /api_guest|Secret42|BackendPass42|initialPassword/);
+  assert.ok(html.includes('href="' + storeUrl + '" rel="noreferrer" referrerPolicy="no-referrer"'));
 });
 
 test("short invitations require a valid API account and a single valid local password", () => {
   const card = { code: shortCode, assignmentId: "Api_24", initialPassword: "BackendPass42" };
   const search = "?id=Winter_24&account=query_guest&initialPassword=LocalPass42";
   for (const account of [undefined, "", "ab", "a/b"]) {
-    assert.equal(parseShortInvite({ ...card, account }, search).props.href,
-      "/nfc/invite?v=1&assignmentId=Api_24");
+    assert.equal(parseShortInvite({ ...card, account }, search).props.deepLink,
+      "starward://invite?v=1&assignmentId=Api_24");
   }
   const validCard = { ...card, account: "api_guest" };
   for (const extra of ["", "&initialPassword=short", "&initialPassword=LocalPass42%00",
     "&initialPassword=LocalPass42&initialPassword=AnotherPass42"]) {
-    assert.equal(parseShortInvite(validCard, "?id=Winter_24" + extra).props.href,
-      "/nfc/invite?v=1&account=api_guest&assignmentId=Api_24");
+    assert.equal(parseShortInvite(validCard, "?id=Winter_24" + extra).props.deepLink,
+      "starward://invite?v=1&account=api_guest&assignmentId=Api_24");
   }
 });
 

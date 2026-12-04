@@ -19,7 +19,6 @@ METADATA = {
 ACCOUNT = "preview_guest"
 PASSWORD = "Sample+Pass %26"
 FIELDS = {"account": ACCOUNT, "initialPassword": PASSWORD, "assignmentId": "Winter_24"}
-HREF = "/nfc/invite?v=1&" + urlencode(FIELDS, quote_via=quote)
 
 
 def luminance(rgb):
@@ -81,15 +80,14 @@ def check_page(browser, origin, theme, scheme, width, height, output):
         assert response.status == 200 and response.request.redirected_from is None
         assert page.get_by_role("heading", level=1).is_visible()
         action = page.locator(".invite-action")
-        assert action.get_attribute("href") == HREF
-        assert action.evaluate("(a) => a.origin === location.origin")
+        assert action.evaluate("(button) => button.tagName === 'BUTTON' && !button.hasAttribute('href')")
         assert page.evaluate("""() => document.documentElement.scrollWidth === innerWidth
           && document.documentElement.scrollHeight <= innerHeight
           && [...document.querySelectorAll('h1, p, .invite-action, footer')].every(el => {
             const r = el.getBoundingClientRect();
             return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight;
           })"""), f"Content outside {width}×{height}"
-        text = page.locator("html").text_content() + page.title() + "".join(logs)
+        text = page.content() + page.title() + "".join(logs)
         assert ACCOUNT not in text and PASSWORD not in text
         assert page.evaluate("!localStorage.length && !sessionStorage.length && !window.storageWrites")
         for request in requests:

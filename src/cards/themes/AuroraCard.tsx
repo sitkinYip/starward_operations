@@ -12,7 +12,7 @@ const stars = [
   [574, 112, .7], [601, 211, .8], [628, 64, 1], [655, 166, .9],
 ];
 
-function AuroraCard({ to, title, note, meta, cta, href, storeUrl }: CardProps) {
+function AuroraCard({ to, title, note, meta, cta, deepLink, storeUrl }: CardProps) {
   return (
     <main className="invite-page aurora">
       <div className="invite-stack">
@@ -27,7 +27,7 @@ function AuroraCard({ to, title, note, meta, cta, href, storeUrl }: CardProps) {
           <h1 id="invite-title">{title}</h1>
           <Note note={note} />
           {meta && <p className="invite-meta">{meta}</p>}
-          <PrimaryAction cta={cta} href={href} />
+          <PrimaryAction cta={cta} deepLink={deepLink} storeUrl={storeUrl} />
         </article>
         <InstallAction storeUrl={storeUrl} prompt="尚未安装鸿蒙版？" linkText="前往获取" />
       </div>

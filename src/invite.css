@@ -11,4 +11,7 @@ body {
 h1 { margin-top: 12px; font-size: 38px; line-height: 1.3; letter-spacing: -.045em; }
 p { margin-top: 16px; font-size: 16px; line-height: 1.75; color: var(--text); }
 .action { width: 100%; margin-top: 28px; }
+.action.store:enabled { cursor: pointer; }
+.action:focus-visible { outline: 3px solid var(--accent-ink); outline-offset: 4px; }
+.action.nfc-install { margin-top: 10px; color: var(--accent-ink); background: var(--glass); }
 .tap-again { margin-top: 14px; font-size: 14px; color: var(--muted); }

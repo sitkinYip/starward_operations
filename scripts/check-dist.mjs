@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { preview } from "vite";
-import { checkResponses } from "./check-responses.mjs";
+import { checkNfcDocument, checkResponses } from "./check-responses.mjs";
 
 const dist = process.argv[2] || "dist";
 const [home, invite, custom, association] = await Promise.all([
@@ -11,12 +11,12 @@ const [home, invite, custom, association] = await Promise.all([
 assert.match(home, /赴星之约/);
 assert.match(home, /href="https:\/\/sitkin\.top\/questions\/"/);
 assert.doesNotMatch(home, /<script\b/i);
-assert.match(invite, /安装完成后，请再次碰一下邀请卡/);
-assert.match(invite, /name="referrer" content="no-referrer"/);
-assert.match(invite, /connect-src 'none'/);
-assert.doesNotMatch(invite, /<script\b|<form\b|http-equiv="refresh"|initialPassword|localStorage|sessionStorage|starward-home|进入玩家网页版/i);
-for (const [, src] of invite.matchAll(/\b(?:src|href)="([^"]*)"/gi)) {
-  assert.match(src, /^(?:data:|https:\/\/appgallery(?:\.cloud)?\.huawei\.com\/)/, "Unexpected invitation resource or destination");
+checkNfcDocument(invite);
+const nfcScripts = [...invite.matchAll(/\b(?:src|href)="(\/assets\/[\w.-]+\.js)"/g)];
+for (const [, asset] of nfcScripts) {
+  const content = await readFile(join(dist, asset), "utf8");
+  assert.ok(content.length > 0, "Empty NFC module");
+  assert.doesNotMatch(content, /\b(?:fetch|eval)\s*\(|\b(?:XMLHttpRequest|WebSocket|sendBeacon|localStorage|sessionStorage)\b/);
 }
 assert.match(custom, /name="referrer" content="no-referrer"/);
 assert.match(custom, /name="robots" content="noindex, nofollow"/);
@@ -49,4 +49,4 @@ try {
 } finally {
   await server.close();
 }
-console.log("首页、NFC 静态页、定制邀请函、域名关联文件与本地邀请响应头校验通过。");
+console.log("首页、NFC 邀请页、定制邀请函、域名关联文件与本地邀请响应头校验通过。");

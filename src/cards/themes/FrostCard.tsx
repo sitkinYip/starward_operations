@@ -3,7 +3,7 @@ import { StarMark } from "../StarMark";
 import type { CardProps, CardTheme } from "../types";
 import "./frost.css";
 
-function FrostCard({ to, title, note, meta, cta, href, storeUrl }: CardProps) {
+function FrostCard({ to, title, note, meta, cta, deepLink, storeUrl }: CardProps) {
   return (
     <main className="invite-page frost">
       <div className="invite-stack">
@@ -16,7 +16,7 @@ function FrostCard({ to, title, note, meta, cta, href, storeUrl }: CardProps) {
           <h1 id="invite-title">{title}</h1>
           <Note note={note} />
           {meta && <p className="invite-meta">{meta}</p>}
-          <PrimaryAction cta={cta} href={href} />
+          <PrimaryAction cta={cta} deepLink={deepLink} storeUrl={storeUrl} />
         </article>
         <InstallAction storeUrl={storeUrl} prompt="首次使用？" linkText="前往安装鸿蒙版" />
       </div>

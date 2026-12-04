@@ -1,3 +1,5 @@
+import { BrowserGuide, LaunchFallback } from "./cards/LaunchPanels.tsx";
+
 const playerUrl = "https://sitkin.top/questions/";
 
 export type StoreProps = { storeUrl: string; isTestInvite: boolean };
@@ -50,14 +52,25 @@ export function Home(store: StoreProps) {
   );
 }
 
-export function Invite({ markData, ...store }: StoreProps & { markData: string }) {
+export function Invite({ markData, storeUrl }: { markData: string; storeUrl: string }) {
   return (
-    <main className="invite">
-      <img className="invite-mark" src={markData} alt="" width="72" height="72" />
-      <h1>赴星之约</h1>
-      <p>你已碰触 NFC 邀请卡。请在鸿蒙手机上安装或打开应用，接受这份邀请。</p>
-      <AppGalleryAction {...store} />
-      <p className="tap-again">安装完成后，请再次碰一下邀请卡。</p>
-    </main>
+    <>
+      <main className="invite">
+        <img className="invite-mark" src={markData} alt="" width="72" height="72" />
+        <h1>赴星之约</h1>
+        <p>你的星空邀约已就绪。打开赴星之约 App，接受这份邀请。</p>
+        <div className="launch-actions">
+          <button className="action store" type="button" data-launch-button disabled>
+            <span data-launch-label>打开赴星之约 App</span>
+          </button>
+          <LaunchFallback storeUrl={storeUrl} />
+        </div>
+        {storeUrl ? (
+          <a className="action nfc-install" href={storeUrl} referrerPolicy="no-referrer" rel="noreferrer">安装鸿蒙版</a>
+        ) : <p className="nfc-install tap-again">鸿蒙版 · 邀请测试中</p>}
+        <p className="tap-again">安装完成后，请再次碰一下邀请卡。</p>
+      </main>
+      <BrowserGuide nfc />
+    </>
   );
 }
