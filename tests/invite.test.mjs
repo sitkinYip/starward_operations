@@ -134,6 +134,10 @@ test("credentials stay out of the entire DOM, including when copied into display
 
 const apiOrigin = "https://invitations.example.test";
 const shortCode = "Winter_24";
+const defaultsCard = {
+  code: shortCode, theme:"aurora", to:"", title:"", note:"", cta:"", meta:"", account:"", assignmentId:"", letterId:"",
+  revision:3,loginRevision:2,fieldSources:Object.fromEntries(["theme","to","title","note","meta","cta","account","assignmentId","letterId"].map(key=>[key,"cloud"])),
+};
 const apiUrl = apiOrigin + "/api/questions/v1/invitations/" + shortCode;
 const storeUrl = "https://appgallery.huawei.com/app/example";
 
@@ -142,10 +146,10 @@ test("validates a single decoded short code with the documented length and alpha
   for (const code of ["Ab0_-Z", shortCode, "a".repeat(32)]) {
     assert.deepEqual(readInviteId("?id=" + code), { kind: "short", code });
   }
-  assert.deepEqual(readInviteId("?%69d=Winter%5F24"), { kind: "short", code: shortCode });
+  assert.deepEqual(readInviteId("?%69d=Winter%5F24"), { kind: "invalid" });
 
   for (const search of [
-    "?id", "?id=", "?id=Ab0_-", "?id=" + "a".repeat(33), "?id=Winter.24",
+    "?id=Winter_24&url=bad", "?id=Winter_24&title=x&title=y","?id=Winter_24&loginRevision=1","?id", "?id=", "?id=Ab0_-", "?id=" + "a".repeat(33), "?id=Winter.24",
     "?id=Winter%2F24", "?id=Winter+24", "?id=Winter_24%0A", "?id=Winter_%FF",
     "?id=Winter_星", "?id=Winter_24&id=Winter_24", "?id=Winter_24&%69d=",
   ]) {
@@ -156,8 +160,8 @@ test("validates a single decoded short code with the documented length and alpha
 for (const [theme] of defaults) {
   test("renders the " + theme + " short invitation from API copy and NFC fields", async t => {
     const card = {
-      code: shortCode, theme, to: "观测者", title: "专属短链邀约", note: "第一夜\n第二夜",
-      meta: "观测台", cta: "打开短链邀请", account: " API_Guest ", assignmentId: "Api_24",
+      ...defaultsCard, theme, to: "观测者", title: "专属短链邀约", note: "第一夜\n第二夜",
+      meta: "观测台", cta: "打开短链邀请", account: "api_guest", assignmentId: "Api_24",
     };
     t.mock.method(globalThis, "fetch", async () => Response.json(card));
     const result = await loadShortInvite(shortCode, apiOrigin);
@@ -169,7 +173,7 @@ for (const [theme] of defaults) {
     assert.equal(parsed.theme.id, theme);
     assert.deepEqual(parsed.props, {
       to: card.to, title: card.title, note: card.note, meta: card.meta, cta: card.cta,
-      deepLink: "starward://invite?v=1&account=api_guest&assignmentId=Api_24&code=Winter_24",
+      deepLink: "starward://invite?v=1&code=Winter_24",
     });
     const html = renderCard(parsed);
     assert.match(html, new RegExp('class="invite-page ' + theme + '"'));
@@ -182,14 +186,14 @@ for (const [theme] of defaults) {
 test("sends only the short code and keeps the local password in the in-memory deep link", async t => {
   const password = " Keep+%&Secret42 ";
   const encoded = encodeURIComponent(password);
-  const search = "?id=" + shortCode + "&initialPassword=" + encoded.replace("%2B", "+");
+  const search = "?id=" + shortCode + "&loginRevision=2&initialPassword=" + encoded.replace("%2B", "+");
   const mode = readInviteId(search);
   assert.deepEqual(mode, { kind: "short", code: shortCode });
   const requests = [];
   t.mock.method(globalThis, "fetch", async (url, options) => {
     requests.push(new Request(url, options));
     return Response.json({
-      code: shortCode, account: "API_Guest", assignmentId: "Api_24", initialPassword: "BackendPass42",
+      ...defaultsCard, account: "api_guest", assignmentId: "Api_24", initialPassword: "BackendPass42",
       to: "收件人" + password, title: password, note: "寄语" + password, meta: password, cta: password,
     });
   });
@@ -205,8 +209,8 @@ test("sends only the short code and keeps the local password in the in-memory de
   assert.equal(request.body, null);
 
   const parsed = parseShortInvite(result.data, search);
-  assert.equal(parsed.props.deepLink, "starward://invite?v=1&account=api_guest&initialPassword="
-    + encoded + "&assignmentId=Api_24&code=Winter_24");
+  assert.equal(parsed.props.deepLink, "starward://invite?v=1&initialPassword="
+    + encoded + "&loginRevision=2&code=Winter_24");
   const html = renderCard(parsed, storeUrl);
   assert.ok(!html.includes(password));
   assert.ok(!html.includes(encoded));
@@ -215,17 +219,17 @@ test("sends only the short code and keeps the local password in the in-memory de
 });
 
 test("short invitations require a valid API account and a single valid local password", () => {
-  const card = { code: shortCode, assignmentId: "Api_24", initialPassword: "BackendPass42" };
+  const card = { ...defaultsCard, assignmentId: "Api_24", initialPassword: "BackendPass42" };
   const search = "?id=Winter_24&account=query_guest&initialPassword=LocalPass42";
-  for (const account of [undefined, "", "ab", "a/b"]) {
-    assert.equal(parseShortInvite({ ...card, account }, search).props.deepLink,
-      "starward://invite?v=1&assignmentId=Api_24&code=Winter_24");
+  for (const account of [undefined, "ab", "a/b"]) {
+    assert.equal(parseShortInvite({ ...card, account }, search),null);
   }
+  assert.equal(parseShortInvite(card,search+"&loginRevision=2").props.deepLink,"starward://invite?v=1&code=Winter_24");
   const validCard = { ...card, account: "api_guest" };
-  for (const extra of ["", "&initialPassword=short", "&initialPassword=LocalPass42%00",
+  for (const extra of ["", "&initialPassword=LocalPass42", "&initialPassword=LocalPass42&loginRevision=1", "&initialPassword=short", "&initialPassword=LocalPass42%00",
     "&initialPassword=LocalPass42&initialPassword=AnotherPass42"]) {
     assert.equal(parseShortInvite(validCard, "?id=Winter_24" + extra).props.deepLink,
-      "starward://invite?v=1&account=api_guest&assignmentId=Api_24&code=Winter_24");
+      "starward://invite?v=1&code=Winter_24");
   }
 });
 
@@ -255,7 +259,7 @@ test("offers to retry a failed API request and can load the invitation on the ne
     assert.equal(String(url), apiUrl);
     attempts += 1;
     if (attempts === 1) throw new TypeError("Fetch rejected");
-    return Response.json({ code: shortCode, title: "重新连接成功" });
+    return Response.json({ ...defaultsCard, title: "重新连接成功" });
   });
   const failed = await loadShortInvite(shortCode, apiOrigin);
   assert.equal(failed.kind, "error");
@@ -270,8 +274,24 @@ test("offers to retry a failed API request and can load the invitation on the ne
   assert.equal(retry.kind, "success");
   assert.match(renderCard(parseShortInvite(retry.data, "?id=" + shortCode)), /重新连接成功/);
 });
-test("short invitations use only server targets for the app", () => {
-  const card = { code: shortCode, letterId: "Letter_1" };
-  const parsed = parseShortInvite(card, "?id=Winter_24&code=Ignore_2&letterId=Other");
-  assert.equal(parsed.props.deepLink, "starward://invite?v=1&letterId=Letter_1&code=Winter_24");
+test("mixed sources never copy cloud targets into a link or revive disabled targets", () => {
+  const card = { ...defaultsCard, letterId:"Letter_1", assignmentId:"Task_1", account:"api_guest",
+    fieldSources:{...defaultsCard.fieldSources, account:"off",assignmentId:"link",theme:"link",title:"link",note:"off"} };
+  const url="?id=Winter_24&theme=frost&title=New&account=old&note=ignored&letterId=Other&assignmentId=Task_1";
+  const parsed=parseShortInvite(card,url);
+  assert.equal(parsed.theme.id,"frost");
+  assert.equal(parsed.props.title,"New");
+  assert.notEqual(parsed.props.note,"ignored");
+  assert.equal(parsed.props.deepLink,"starward://invite?v=1&assignmentId=Task_1&code=Winter_24");
+  assert.equal(parseShortInvite(card,url.replace("Task_1","Other")),null);
+  assert.equal(parseShortInvite({...card,assignmentId:""},url).props.deepLink,"starward://invite?v=1&code=Winter_24");
+  for (const invalid of [{fieldSources:{}},{code:"other"},{revision:0},{loginRevision:1.2}])
+    assert.equal(parseShortInvite({...card,...invalid},url),null);
+});
+
+test("a conflicting raw account never carries a password onto a different cloud identity",()=>{
+  const card={...defaultsCard,account:"new_guest",title:"old_guest"};
+  const parsed=parseShortInvite(card,"?id=Winter_24&account=old_guest&loginRevision=2&initialPassword=LocalPass42");
+  assert.equal(parsed.props.deepLink,"starward://invite?v=1&code=Winter_24");
+  assert.notEqual(parsed.props.title,"old_guest");
 });

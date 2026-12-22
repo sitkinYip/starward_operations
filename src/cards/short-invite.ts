@@ -1,9 +1,9 @@
-const codePattern = /^[A-Za-z0-9_-]{6,32}$/;
+import { validEnvelope } from "./app-launch";
 
 export function readInviteId(search: string) {
+  if (!validEnvelope(search,true)) return { kind: "invalid" } as const;
   const codes = new URLSearchParams(search).getAll("id");
   if (codes.length === 0) return { kind: "query" } as const;
-  if (codes.length !== 1 || !codePattern.test(codes[0])) return { kind: "invalid" } as const;
   return { kind: "short", code: codes[0] } as const;
 }
 

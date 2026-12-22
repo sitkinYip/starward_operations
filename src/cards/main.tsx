@@ -11,7 +11,8 @@ declare const __INVITE_API_ORIGIN__: string;
 const root = createRoot(document.getElementById("invitation")!);
 const storeUrl = __INVITE_DOWNLOAD_URL__;
 const search = window.location.search;
-const invite = readInviteId(search);
+const invite = window.location.href.length > 2048 || window.location.hash
+  ? {kind:"invalid"} as const : readInviteId(search);
 
 function renderCard({ theme: { Card }, props }: ReturnType<typeof parseInvite>) {
   root.render(<Card {...props} storeUrl={storeUrl} />);
@@ -21,7 +22,9 @@ async function renderShortInvite(code: string) {
   root.render(<InviteStatus kind="loading" storeUrl={storeUrl} />);
   const result = await loadShortInvite(code, __INVITE_API_ORIGIN__);
   if (result.kind === "success") {
-    renderCard(parseShortInvite(result.data, search));
+    const card = parseShortInvite(result.data, search);
+    if (card) renderCard(card);
+    else root.render(<InviteStatus kind="invalid" storeUrl={storeUrl} />);
   } else {
     root.render(<InviteStatus kind={result.kind} storeUrl={storeUrl} onRetry={() => void renderShortInvite(code)} />);
   }

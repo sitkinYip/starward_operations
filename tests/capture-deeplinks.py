@@ -78,7 +78,7 @@ def capture_guide(context, origin, page_name, store_url, output):
     page, navigations, requests, console, errors = observe(context)
     nfc = page_name == "nfc"
     path = "/nfc/invite" if nfc else "/invite"
-    params = query(theme=page_name, to="林晚星", meta="赴星之约 · 2026.12.24",
+    params = query(v=1,account=ACCOUNT,initialPassword=PASSWORD,assignmentId=TASK) if nfc else query(theme=page_name, to="林晚星", meta="赴星之约 · 2026.12.24",
                    account=ACCOUNT, initialPassword=PASSWORD, assignmentId=TASK)
     page.goto(origin + path + "?" + params, wait_until="networkidle")
     guide = page.get_by_role("dialog", name="浏览器打开指引")
@@ -116,11 +116,12 @@ def capture_launch(context, origin, mode, store_url, test_invite, output):
     api_url = None
     if mode == "short":
         account = API_ACCOUNT
-        path = "/invite?" + query(id=CODE, initialPassword=PASSWORD)
+        path = "/invite?" + query(id=CODE, initialPassword=PASSWORD, loginRevision=3)
         page.route("**/api/questions/v1/invitations/" + CODE, lambda route: route.fulfill(
             json={"code": CODE, "theme": "letter", "to": "林晚星", "title": "有一封星笺给你",
                   "meta": "赴星之约 · 2026.12.24", "account": account, "assignmentId": TASK,
-                  "letterId": LETTER},
+                  "letterId": LETTER, "note": "", "cta": "", "revision": 4, "loginRevision": 3,
+                  "fieldSources": {key: "cloud" for key in ("theme","title","to","meta","note","cta","account","assignmentId","letterId")}},
             headers={"Access-Control-Allow-Origin": "*"},
         ))
     elif mode == "nfc-cloud":
@@ -132,7 +133,7 @@ def capture_launch(context, origin, mode, store_url, test_invite, output):
                                   account=account, initialPassword=PASSWORD, assignmentId=TASK)
     fields = dict(account=account, initialPassword=PASSWORD, assignmentId=TASK)
     if mode == "short":
-        fields.update(letterId=LETTER, code=CODE)
+        fields = dict(initialPassword=PASSWORD, loginRevision=3, code=CODE)
     elif mode == "nfc-cloud":
         fields = dict(code=CODE)
     expected = "starward://invite?v=1&" + query(**fields)

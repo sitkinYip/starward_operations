@@ -1,5 +1,41 @@
 export const inviteControls = /[\u0000-\u001f\u007f-\u009f\ud800-\udfff]/u;
-const linkKeys = new Set(["account", "initialPassword", "assignmentId", "code", "letterId"]);
+const linkKeys = new Set(["account", "initialPassword", "assignmentId", "code", "letterId", "loginRevision"]);
+
+export function validRevision(value: string) {
+  return /^[1-9]\d{0,15}$/.test(value) && Number.isSafeInteger(Number(value));
+}
+
+// Validate the complete envelope before decoding any fields. Never strip a bad
+// short code and then treat the remaining credentials as a parameter-only card.
+export function validEnvelope(search: string, web: boolean) {
+  if (search.length > 2048) return false;
+  if (!search) return web;
+  const seen = new Set<string>();
+  const allowed = web ? new Set(["id","theme","to","title","note","meta","cta",
+    "account","assignmentId","letterId","initialPassword","loginRevision"]) : new Set(["v", ...linkKeys]);
+  for (const pair of search.replace(/^\?/, "").split("&")) {
+    const index = pair.indexOf("=");
+    const key = pair.slice(0,index);
+    if (index < 1 || index === pair.length-1 || !allowed.has(key) || seen.has(key)) return false;
+    seen.add(key);
+    try { decodeURIComponent(pair.slice(index+1)); } catch { return false; }
+  }
+  const fields = readInviteFields(search, allowed);
+  const codeKey = web ? "id" : "code";
+  if (!web && singleInviteField(fields, "v") !== "1") return false;
+  if (seen.has(codeKey) && !/^[A-Za-z0-9_-]{6,32}$/.test(singleInviteField(fields,codeKey))) return false;
+  if (seen.has("loginRevision") && (!seen.has(codeKey) || !seen.has("initialPassword") ||
+    !validRevision(singleInviteField(fields,"loginRevision")))) return false;
+  for (const key of ["letterId","assignmentId"])
+    if (seen.has(key) && !/^[A-Za-z0-9_-]{1,100}$/.test(singleInviteField(fields,key))) return false;
+  if (seen.has("account") && !/^[a-z0-9][a-z0-9._-]{2,31}$/i.test(singleInviteField(fields,"account"))) return false;
+  if (seen.has("initialPassword")) {
+    const pass = singleInviteField(fields,"initialPassword");
+    if ((!seen.has(codeKey) && !seen.has("account")) || pass.length < 10 || pass.length > 71 ||
+        inviteControls.test(pass) || new TextEncoder().encode(pass).length > 72) return false;
+  }
+  return true;
+}
 
 export function readInviteFields(search: string, keys: ReadonlySet<string>) {
   const fields = new Map<string, string[]>();
@@ -34,13 +70,16 @@ export function buildInviteDeepLink(searchOrFields: string | ReadonlyMap<string,
   const code = singleInviteField(fields, "code");
   const letter = singleInviteField(fields, "letterId");
   const cloud = /^[A-Za-z0-9_-]{6,32}$/.test(code);
+  const revision = singleInviteField(fields, "loginRevision");
   const parts = ["starward://invite?v=1"];
+  if (fields.has("code") && !cloud) return parts[0];
   const validAccount = !inviteControls.test(rawAccount) && /^[a-z0-9][a-z0-9._-]{2,31}$/.test(account);
   if (validAccount) parts.push("account=" + account);
-  if (validAccount || (cloud && !fields.has("account"))) {
+  if (cloud ? validRevision(revision) && (!fields.has("account") || validAccount) : validAccount) {
     if (password.length >= 10 && password.length <= 71 && !inviteControls.test(password)
         && new TextEncoder().encode(password).length <= 72) {
       parts.push("initialPassword=" + encodeURIComponent(password));
+      if (cloud) parts.push("loginRevision=" + revision);
     }
   }
   if (/^[A-Za-z0-9_-]{1,100}$/.test(assignment)) parts.push("assignmentId=" + assignment);
