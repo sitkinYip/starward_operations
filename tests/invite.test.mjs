@@ -169,7 +169,7 @@ for (const [theme] of defaults) {
     assert.equal(parsed.theme.id, theme);
     assert.deepEqual(parsed.props, {
       to: card.to, title: card.title, note: card.note, meta: card.meta, cta: card.cta,
-      deepLink: "starward://invite?v=1&account=api_guest&assignmentId=Api_24",
+      deepLink: "starward://invite?v=1&account=api_guest&assignmentId=Api_24&code=Winter_24",
     });
     const html = renderCard(parsed);
     assert.match(html, new RegExp('class="invite-page ' + theme + '"'));
@@ -206,7 +206,7 @@ test("sends only the short code and keeps the local password in the in-memory de
 
   const parsed = parseShortInvite(result.data, search);
   assert.equal(parsed.props.deepLink, "starward://invite?v=1&account=api_guest&initialPassword="
-    + encoded + "&assignmentId=Api_24");
+    + encoded + "&assignmentId=Api_24&code=Winter_24");
   const html = renderCard(parsed, storeUrl);
   assert.ok(!html.includes(password));
   assert.ok(!html.includes(encoded));
@@ -219,13 +219,13 @@ test("short invitations require a valid API account and a single valid local pas
   const search = "?id=Winter_24&account=query_guest&initialPassword=LocalPass42";
   for (const account of [undefined, "", "ab", "a/b"]) {
     assert.equal(parseShortInvite({ ...card, account }, search).props.deepLink,
-      "starward://invite?v=1&assignmentId=Api_24");
+      "starward://invite?v=1&assignmentId=Api_24&code=Winter_24");
   }
   const validCard = { ...card, account: "api_guest" };
   for (const extra of ["", "&initialPassword=short", "&initialPassword=LocalPass42%00",
     "&initialPassword=LocalPass42&initialPassword=AnotherPass42"]) {
     assert.equal(parseShortInvite(validCard, "?id=Winter_24" + extra).props.deepLink,
-      "starward://invite?v=1&account=api_guest&assignmentId=Api_24");
+      "starward://invite?v=1&account=api_guest&assignmentId=Api_24&code=Winter_24");
   }
 });
 
@@ -269,4 +269,9 @@ test("offers to retry a failed API request and can load the invitation on the ne
   assert.equal(attempts, 2);
   assert.equal(retry.kind, "success");
   assert.match(renderCard(parseShortInvite(retry.data, "?id=" + shortCode)), /重新连接成功/);
+});
+test("short invitations use only server targets for the app", () => {
+  const card = { code: shortCode, letterId: "Letter_1" };
+  const parsed = parseShortInvite(card, "?id=Winter_24&code=Ignore_2&letterId=Other");
+  assert.equal(parsed.props.deepLink, "starward://invite?v=1&letterId=Letter_1&code=Winter_24");
 });

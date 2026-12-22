@@ -1,5 +1,5 @@
 export const inviteControls = /[\u0000-\u001f\u007f-\u009f\ud800-\udfff]/u;
-const linkKeys = new Set(["account", "initialPassword", "assignmentId"]);
+const linkKeys = new Set(["account", "initialPassword", "assignmentId", "code", "letterId"]);
 
 export function readInviteFields(search: string, keys: ReadonlySet<string>) {
   const fields = new Map<string, string[]>();
@@ -31,15 +31,21 @@ export function buildInviteDeepLink(searchOrFields: string | ReadonlyMap<string,
   const account = rawAccount.trim().toLowerCase();
   const password = singleInviteField(fields, "initialPassword");
   const assignment = singleInviteField(fields, "assignmentId");
+  const code = singleInviteField(fields, "code");
+  const letter = singleInviteField(fields, "letterId");
+  const cloud = /^[A-Za-z0-9_-]{6,32}$/.test(code);
   const parts = ["starward://invite?v=1"];
-  if (!inviteControls.test(rawAccount) && /^[a-z0-9][a-z0-9._-]{2,31}$/.test(account)) {
-    parts.push("account=" + account);
+  const validAccount = !inviteControls.test(rawAccount) && /^[a-z0-9][a-z0-9._-]{2,31}$/.test(account);
+  if (validAccount) parts.push("account=" + account);
+  if (validAccount || (cloud && !fields.has("account"))) {
     if (password.length >= 10 && password.length <= 71 && !inviteControls.test(password)
         && new TextEncoder().encode(password).length <= 72) {
       parts.push("initialPassword=" + encodeURIComponent(password));
     }
   }
   if (/^[A-Za-z0-9_-]{1,100}$/.test(assignment)) parts.push("assignmentId=" + assignment);
+  if (/^[A-Za-z0-9_-]{1,100}$/.test(letter)) parts.push("letterId=" + letter);
+  if (cloud) parts.push("code=" + code);
   return parts.join("&");
 }
 

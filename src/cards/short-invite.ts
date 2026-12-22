@@ -19,7 +19,7 @@ export async function loadShortInvite(code: string, apiOrigin: string) {
     if (response.status === 404) return { kind: "expired" } as const;
     if (response.ok) {
       const data: unknown = await response.json();
-      if (data && typeof data === "object" && "code" in data && typeof data.code === "string") {
+      if (data && typeof data === "object" && "code" in data && data.code === code) {
         return { kind: "success", data } as const;
       }
     }
